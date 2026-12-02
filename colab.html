@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1f4d3a"><title>Registo de trabalho</title>
+<style>
+:root{--bg:#e9eee8;--card:#fff;--ink:#15221a;--mut:#59665d;--line:#cfd8cf;--ac:#1f4d3a;--aci:#fff;--soft:#dbe7dc;--debt:#a8281f}
+@media(prefers-color-scheme:dark){:root{--bg:#101612;--card:#19211c;--ink:#e8efe9;--mut:#9fb0a4;--line:#2b3a2f;--ac:#8fc6a0;--aci:#0d1a12;--soft:#233328;--debt:#ff9a8f}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif;max-width:560px;margin:0 auto;padding:12px 12px calc(40px + env(safe-area-inset-bottom,0px))}
+#bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--ac);color:var(--aci);margin:-12px -12px 12px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;font-size:.85rem}
+#bar button{border:1.5px solid var(--aci);background:transparent;color:var(--aci);border-radius:8px;padding:6px 12px;font-family:inherit;font-weight:600;min-height:36px}
+h1{font:700 1.4rem Georgia,serif;margin:4px 0 12px}h2{font:700 1.05rem Georgia,serif;margin:22px 0 8px}
+label{display:block;font-size:.88rem;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:11px;min-height:48px}
+input:focus,button:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+.g2{display:grid;gap:8px;grid-template-columns:1fr 1fr}.hidden{display:none!important}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.seg button{flex:1 0 auto;min-height:44px;border:1.5px solid var(--ac);background:transparent;color:var(--ac);border-radius:10px;font-weight:600;font-family:inherit;padding:0 10px}.seg button.on{background:var(--ac);color:var(--aci)}
+.btn{width:100%;margin-top:16px;min-height:56px;border:0;border-radius:12px;background:var(--ac);color:var(--aci);font-weight:700;font-size:1.05rem;font-family:inherit}.btn:disabled{opacity:.5}
+.cl2{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}.bdg{display:inline-block;border-radius:8px;padding:2px 8px;font-size:.8rem;color:#fff;margin-left:6px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;padding:14px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;opacity:0;pointer-events:none}
+#toast.s{opacity:1}#toast.bad{background:var(--debt);color:#fff}
+</style></head><body>
+<div id="bar"><span id="st">…</span><button id="syn" type="button">Sincronizar</button></div>
+<h1 id="ola">Registo de trabalho</h1>
+<div class="seg" id="tp"><button type="button" data-t="h" class="on">Horas</button><button type="button" data-t="d">Despesa</button><button type="button" data-t="r">Recebi pagamento</button><button type="button" data-t="p">Pedido</button><button type="button" data-t="o">Outro</button></div>
+<div id="f">
+<div data-f="data"><label for="c-data">Data</label><input id="c-data" type="date"></div>
+<div data-f="cli"><label for="c-cli">Cliente</label><input id="c-cli" type="text" list="dl-cli" autocomplete="off"></div>
+<div data-f="obra"><label for="c-obra">Ref. obra (opcional)</label><input id="c-obra" type="text" list="dl-obra" autocomplete="off"></div>
+<div data-f="local"><label for="c-local">Local</label><input id="c-local" type="text" autocomplete="off"></div>
+<div data-f="desc"><label for="c-desc" id="l-desc">O que fizeste</label><input id="c-desc" type="text" autocomplete="off"></div>
+<div data-f="h" class="g2"><div><label for="c-h">Horas</label><input id="c-h" type="text" inputmode="decimal"></div><div><label for="c-m">Minutos</label><input id="c-m" type="text" inputmode="decimal"></div></div>
+<div data-f="vh"><label for="c-vh">Preço por hora que me pagas (€)</label><input id="c-vh" type="text" inputmode="decimal"></div>
+<div data-f="valor"><label for="c-valor" id="l-val">Valor (€)</label><input id="c-valor" type="text" inputmode="decimal"></div>
+<div data-f="ini" class="g2"><div><label for="c-ini">Início previsto</label><input id="c-ini" type="date"></div><div><label for="c-dur">Duração (dias)</label><input id="c-dur" type="text" inputmode="decimal"></div></div>
+<div data-f="urg"><label for="c-urg">Urgência</label><select id="c-urg"><option>Alta</option><option selected>Média</option><option>Baixa</option></select></div>
+<div data-f="cond"><label for="c-cond">Condições (ex.: dia de sol)</label><input id="c-cond" type="text" autocomplete="off"></div>
+<div data-f="notas"><label for="c-notas">Notas</label><input id="c-notas" type="text" autocomplete="off"></div>
+</div>
+<button class="btn" id="sv" type="button">Guardar</button>
+<h2>Os meus envios</h2><div id="my"></div>
+<datalist id="dl-cli"></datalist><datalist id="dl-obra"></datalist><div id="toast" role="status"></div>
+<script>
+var $=function(i){return document.getElementById(i)},LS=localStorage;
+function J(k,d){try{return JSON.parse(LS.getItem(k))||d}catch(e){return d}}
+(function(){var q=new URLSearchParams(location.search);if(q.get('u')&&q.get('c')){LS.setItem('ccfg',JSON.stringify({u:q.get('u'),c:q.get('c')}));history.replaceState(null,'',location.pathname)}})();
+var CF=J('ccfg',{}),Q=J('cq',[]),MY=J('cmy',[]),H=J('ch',{cli:[],obra:[]}),NOME=LS.getItem('cnome')||'',T='h',busy=0;
+var SH={h:['data','cli','obra','local','desc','h','vh','notas'],d:['data','cli','obra','desc','valor','notas'],r:['data','cli','obra','desc','valor','notas'],p:['data','cli','obra','local','desc','ini','urg','cond','notas'],o:['data','desc','notas']};
+var LD={h:'O que fizeste',d:'O que pagaste ou compraste',r:'Descrição do pagamento',p:'O que é preciso fazer',o:'Descrição'},LV={d:'Valor gasto (€)',r:'Valor recebido (€)'};
+var TL={h:'Horas',d:'Despesa',r:'Pagamento recebido',p:'Pedido',o:'Outro'},EC={Pendente:'#c58a1b',Aprovado:'#1f7a4d',Rejeitado:'#b3261e','Por enviar':'#7d8580'};
+function n(v){v=parseFloat(String(v).replace(',','.'));return isNaN(v)?0:v}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+var tt;function toast(m,b){var t=$('toast');t.textContent=m;t.className='s'+(b?' bad':'');clearTimeout(tt);tt=setTimeout(function(){t.className=''},b?5000:2200)}
+function persist(){LS.setItem('cq',JSON.stringify(Q));LS.setItem('cmy',JSON.stringify(MY));LS.setItem('ch',JSON.stringify(H));LS.setItem('cnome',NOME)}
+function show(){SH[T].concat(['h']).forEach(function(){});[].forEach.call($('f').children,function(d){var k=d.dataset.f;d.classList.toggle('hidden',SH[T].indexOf(k)<0)});
+ $('l-desc').textContent=LD[T];$('l-val').textContent=LV[T]||'Valor (€)';[].forEach.call($('tp').children,function(b){b.classList.toggle('on',b.dataset.t===T)})}
+function dl(){['cli','obra'].forEach(function(k){$('dl-'+k).innerHTML=H[k].map(function(x){return'<option value="'+esc(x)+'">'}).join('')})}
+function render(){$('ola').textContent=NOME?'Olá, '+NOME:'Registo de trabalho';
+ var on=navigator.onLine;$('st').textContent=(on?'Online':'Offline')+(Q.length?' · '+Q.length+' por enviar':'');
+ var l=Q.map(function(i){return{tipo:TL[i.t],data:i.d.data,cli:i.d.cli,desc:i.d.desc,estado:'Por enviar',resp:''}}).concat(MY);
+ $('my').innerHTML=l.length?l.map(function(x){return'<div class="cl2"><b>'+esc(x.tipo)+(x.cli?' · '+esc(x.cli):'')+'</b><span class="bdg" style="background:'+(EC[x.estado]||'#7d8580')+'">'+esc(x.estado)+'</span><div style="color:var(--mut)">'+esc(x.data||'')+' · '+esc(x.desc||'')+'</div>'+(x.resp?'<div>↪ '+esc(x.resp)+'</div>':'')+'</div>'}).join(''):'<div class="cl2">Ainda sem envios.</div>'}
+async function api(acao,x){if(!CF.u||!CF.c)throw new Error('Abre o link que recebeste.');
+ var r=await fetch(CF.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({c:CF.c,acao:acao},x||{}))});var j=await r.json();if(j.erro)throw new Error(j.erro);return j}
+async function sync(){if(busy||!navigator.onLine||!CF.c){render();return}busy=1;$('syn').disabled=true;
+ try{var r=await api('cenviar',{itens:Q});Q=Q.filter(function(i){return(r.ok||[]).indexOf(i.id)<0});MY=r.itens||[];NOME=r.nome||NOME;persist()}
+ catch(e){toast('Sem sincronização: '+((e&&e.message)||e),true)}
+ busy=0;$('syn').disabled=false;render()}
+[].forEach.call($('tp').children,function(b){b.onclick=function(){T=b.dataset.t;show()}});
+$('syn').onclick=function(){if(!navigator.onLine)toast('Sem rede.',true);else sync()};
+window.addEventListener('online',sync);window.addEventListener('offline',render);document.addEventListener('visibilitychange',function(){if(!document.hidden)sync()});
+$('sv').onclick=function(){var v=function(k){return $('c-'+k).value.trim()},d={};
+ SH[T].forEach(function(k){if(k==='h'){d.h=v('h');d.m=v('m')}else if(k==='ini'){d.ini=v('ini');d.dur=v('dur')}else d[k]=v(k)});
+ var er='';
+ if(T==='h'){if(!d.cli)er='Indica o cliente.';else if(!n(d.h)&&!n(d.m))er='Indica as horas.';else if(!n(d.vh))er='Indica o preço por hora.'}
+ else if(T==='d'){if(!d.desc)er='Descreve a despesa.';else if(!n(d.valor))er='Indica o valor.'}
+ else if(T==='r'){if(!d.cli)er='Indica o cliente.';else if(!n(d.valor))er='Indica o valor recebido.'}
+ else if(T==='p'){if(!d.cli)er='Indica o cliente.';else if(!d.desc)er='Descreve o que é preciso fazer.'}
+ else if(!d.desc)er='Escreve a descrição.';
+ if(er){toast(er,true);return}
+ Q.push({id:uid(),t:T,d:d});if(d.cli&&H.cli.indexOf(d.cli)<0)H.cli.push(d.cli);if(d.obra&&H.obra.indexOf(d.obra)<0)H.obra.push(d.obra);
+ if(T==='h')LS.setItem('cvh',d.vh);persist();dl();toast(navigator.onLine?'Enviado para revisão':'Guardado (por enviar)');
+ ['local','desc','h','m','valor','ini','dur','cond','notas'].forEach(function(k){$('c-'+k).value=''});render();sync()};
+$('c-data').value=ymd(new Date());$('c-vh').value=LS.getItem('cvh')||'';show();dl();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');sync();
+</script></body></html>

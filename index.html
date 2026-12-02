@@ -203,13 +203,13 @@ document.querySelectorAll('nav button').forEach(function(bt){bt.addEventListener
 function colabs(){var m={},acc=function(k){return m[k]||(m[k]={devido:0,pago:0,abat:0})},R=function(v){return Math.round(v*100)/100};
  ents().forEach(function(o){for(var i=2;i<=C.NC;i++){var nm=String(o['n'+i]||'').trim();if(nm)acc(nm).devido+=n(o['vi'+i])}
   for(var j=1;j<=C.NP;j++){var pn=String(o['p'+j+'par']||'').trim();if(pn)acc(pn).devido+=n(o['p'+j+'pg'])}});
- var pg=(S.d.pagc||[]).map(function(r){return{data:r[0],nome:String(r[1]).trim(),valor:n(r[2]),notas:r[3],tipo:String(r[4]||'')==='Débito'?'Débito':'Pagamento'}});
+ var pg=(S.d.pagc||[]).map(function(r){return{data:r[0],nome:String(r[1]).trim(),valor:n(r[2]),notas:r[3],tipo:(String(r[4]||'')==='Débito'||String(r[4]||'')==='Crédito')?String(r[4]):'Pagamento'}});
  S.q.forEach(function(it){if(it.t==='c')pg.push({data:it.d.data,nome:it.d.nome,valor:n(it.d.valor),notas:it.d.notas,tipo:it.d.tipo==='d'?'Débito':'Pagamento'})});
- pg.forEach(function(p){if(p.nome){if(p.tipo==='Débito')acc(p.nome).abat+=p.valor;else acc(p.nome).pago+=p.valor}});
+ pg.forEach(function(p){if(p.nome){if(p.tipo==='Débito')acc(p.nome).abat+=p.valor;else if(p.tipo==='Crédito')acc(p.nome).devido+=p.valor;else acc(p.nome).pago+=p.valor}});
  return{linhas:Object.keys(m).sort().map(function(k){return{nome:k,devido:R(m[k].devido),pago:R(m[k].pago),abat:R(m[k].abat),falta:R(m[k].devido-m[k].pago-m[k].abat)}}),recentes:pg.slice(-8).reverse()}}
 function renderCol(){var r=colabs();
  $('cb-l').innerHTML=r.linhas.length?r.linhas.map(function(l){return'<div class="cl2"><b>'+esc(l.nome)+'</b><div>Devido '+eur(l.devido)+' · Pago '+eur(l.pago)+(l.abat?' · A abater '+eur(l.abat):'')+'</div><div><b>Em falta '+eur(l.falta)+'</b></div></div>'}).join(''):'<div class="cl2">Ainda sem valores devidos a colaboradores.</div>';
- $('cb-p').innerHTML=r.recentes.length?r.recentes.map(function(p){return'<div class="cl2"><b>'+fd(p.data)+' · '+esc(p.nome)+' · '+eur(p.valor)+(p.tipo==='Débito'?' · débito (abate)':'')+'</b>'+(p.notas?'<div>'+esc(p.notas)+'</div>':'')+'</div>'}).join(''):'<div class="cl2">Ainda sem pagamentos.</div>'}
+ $('cb-p').innerHTML=r.recentes.length?r.recentes.map(function(p){return'<div class="cl2"><b>'+fd(p.data)+' · '+esc(p.nome)+' · '+eur(p.valor)+(p.tipo==='Débito'?' · débito (abate)':p.tipo==='Crédito'?' · crédito (a reembolsar)':'')+'</b>'+(p.notas?'<div>'+esc(p.notas)+'</div>':'')+'</div>'}).join(''):'<div class="cl2">Ainda sem pagamentos.</div>'}
 $('cb-sv').onclick=async function(){var b=this;b.disabled=true;
  try{var nome=await res('cb-nome','colab');if(!nome)throw new Error('Escolhe o colaborador.');if(!n($('cb-val').value))throw new Error('Indica o valor.');
   S.q.push({id:uid(),t:'c',d:{data:$('cb-data').value,nome:nome,valor:n($('cb-val').value),notas:$('cb-nt').value.trim(),tipo:$('cb-tipo').value}});await kv.set('q',S.q);
