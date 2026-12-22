@@ -48,37 +48,42 @@ body{padding-bottom:40px!important}
 <div id="pd-lista"><div id="pd-l"></div></div><div id="pd-gantt" class="hidden"><div id="pd-g"></div></div>
 <div id="toast" role="status"></div>
 <script>
-var $=function(i){return document.getElementById(i)},LS=localStorage,D={hoje:''},ES=['Pedido','Agendado','Em curso','Em espera','Concluído','Cancelado'];
+var $=function(i){return document.getElementById(i)},LS=localStorage,D={hoje:''};
+var ESD=[{nome:'Pedido',fechado:false,cor:'#7d8580'},{nome:'Agendado',fechado:false,cor:'#3b6ea5'},{nome:'Em curso',fechado:false,cor:'#1f7a4d'},{nome:'Em espera',fechado:false,cor:'#c58a1b'},{nome:'Concluído',fechado:true,cor:'#8fa095'},{nome:'Cancelado',fechado:true,cor:'#b3261e'}];
+function esList(){return D&&D.estados&&D.estados.length?D.estados:ESD}
+function esCor(n){var e=esList().filter(function(x){return x.nome===n})[0];return e?e.cor:'#7d8580'}
+function esFechado(n){var e=esList().filter(function(x){return x.nome===n})[0];return !!(e&&e.fechado)}
+
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var HU=false;
-var PD=[],PF='aberto',BK=0,EC={'Pedido':'#7d8580','Agendado':'#3b6ea5','Em curso':'#1f7a4d','Em espera':'#c58a1b','Concluído':'#8fa095','Cancelado':'#b3261e'},DW=26,UC={'Alta':'#b3261e','Média':'#c58a1b','Baixa':'#4d8f5d'},PS='cli';
+var PD=[],PF='aberto',BK=0,DW=26,UC={'Alta':'#b3261e','Média':'#c58a1b','Baixa':'#4d8f5d'},PS='cli';
 function pdt(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
 function adk(d,k){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+k)}
 function dfn(a,b){return Math.round((b-a)/864e5)}
 function pfd(d){return('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)}
 function pfim(p){return p.ini&&p.dur?adk(pdt(p.ini),Math.max(1,Math.ceil(p.dur))-1):null}
-function pedVis(){return PD.filter(function(p){return PF==='todos'||(p.estado!=='Concluído'&&p.estado!=='Cancelado')}).sort(function(a,b){var ur={'Alta':0,'Média':1,'Baixa':2},ka=PS==='urg'?(ur[a.urg||'Média']-ur[b.urg||'Média']):PS==='data'?0:(a.cli>b.cli?1:a.cli<b.cli?-1:0);return ka||((a.ini||'9')>(b.ini||'9')?1:(a.ini||'9')<(b.ini||'9')?-1:0)})}
+function pedVis(){return PD.filter(function(p){return PF==='todos'||(!esFechado(p.estado))}).sort(function(a,b){var ur={'Alta':0,'Média':1,'Baixa':2},ka=PS==='urg'?(ur[a.urg||'Média']-ur[b.urg||'Média']):PS==='data'?0:(a.cli>b.cli?1:a.cli<b.cli?-1:0);return ka||((a.ini||'9')>(b.ini||'9')?1:(a.ini||'9')<(b.ini||'9')?-1:0)})}
 function ganttRender(){var v=pedVis(),ds=v.filter(function(p){return p.ini&&p.dur}),sd=v.filter(function(p){return!(p.ini&&p.dur)}),hoje=pdt(D.hoje);
  if(!ds.length){$('pd-g').innerHTML='<div class="cl2">Sem atividades com início e duração.</div>'+(sd.length?'<div class="cl2">Sem datas: '+sd.map(function(p){return esc(p.cli+' · '+p.desc)}).join('; ')+'</div>':'');return}
  var a=hoje,b=adk(hoje,14);ds.forEach(function(p){var i=pdt(p.ini),f=pfim(p);if(i<a)a=i;if(f>b)b=f});a=adk(a,-1);b=adk(b,2);var n=dfn(a,b)+1,
  hd='<div class="gh"><div class="gl" style="height:30px"> </div>',tl=dfn(a,hoje),W=['D','S','T','Q','Q','S','S'];
  for(var i=0;i<n;i++){var d=adk(a,i);hd+='<div class="gd'+(d.getDate()===1||i===0?' m':'')+'">'+(d.getDate()===1||i===0?pfd(d).slice(3):W[d.getDay()])+'<br>'+d.getDate()+'</div>'}
  hd+='</div>';var rows=ds.map(function(p){var i=dfn(a,pdt(p.ini)),dp=p.dep?PD.filter(function(x){return x.id===p.dep})[0]:null,df=dp?pfim(dp):null,w=df&&pdt(p.ini)<=df;
-  return'<div class="gr"><div class="gl">'+(HU?'':'<span style="color:'+UC[p.urg||'Média']+'">●</span> ')+(p.cli?'<b>'+esc(p.cli)+'</b><br>':'')+esc(p.desc)+'</div><div class="gb" style="width:'+n*DW+'px"><div class="td" style="left:'+tl*DW+'px"></div><div class="bar" title="'+esc((p.cond||'')+(dp?' | depois de '+dp.desc:''))+'" style="left:'+i*DW+'px;width:'+Math.max(1,Math.ceil(p.dur))*DW+'px;background:'+EC[p.estado]+(w?';outline:2px solid var(--debt)':'')+'">'+p.dur+' d'+(!HU&&p.urg==='Alta'?' ❗':'')+(/sol/i.test(p.cond)?' ☀':'')+(p.cond?' ⚑':'')+(dp?' ⛓':'')+'</div></div></div>'}).join('');
- var lg=ES.map(function(e){return'<span class="bdg" style="background:'+EC[e]+';color:#fff">'+e+'</span>'}).join('');
+  return'<div class="gr"><div class="gl">'+(HU?'':'<span style="color:'+UC[p.urg||'Média']+'">●</span> ')+(p.cli?'<b>'+esc(p.cli)+'</b><br>':'')+esc(p.desc)+'</div><div class="gb" style="width:'+n*DW+'px"><div class="td" style="left:'+tl*DW+'px"></div><div class="bar" title="'+esc((p.cond||'')+(dp?' | depois de '+dp.desc:''))+'" style="left:'+i*DW+'px;width:'+Math.max(1,Math.ceil(p.dur))*DW+'px;background:'+esCor(p.estado)+(w?';outline:2px solid var(--debt)':'')+'">'+p.dur+' d'+(!HU&&p.urg==='Alta'?' ❗':'')+(/sol/i.test(p.cond)?' ☀':'')+(p.cond?' ⚑':'')+(dp?' ⛓':'')+'</div></div></div>'}).join('');
+ var lg=esList().map(function(e){return'<span class="bdg" style="background:'+e.cor+';color:#fff">'+esc(e.nome)+'</span>'}).join('');
  $('pd-g').innerHTML='<div style="margin-bottom:6px">'+lg+'</div><div style="overflow-x:auto" id="pd-gs"><div class="gt" style="width:'+(118+n*DW)+'px">'+hd+rows+'</div></div><p style="color:var(--mut);font-size:.85rem">☀ precisa de sol · ⚑ tem condições · ⛓ depende de outra atividade · contorno vermelho: começa antes de a outra acabar. Linha vermelha = hoje. Ponto à esquerda = urgência (vermelho alta, âmbar média, verde baixa).</p>'+(sd.length?'<div class="cl2">Sem datas: '+sd.map(function(p){return esc(p.cli+' · '+p.desc)}).join('; ')+'</div>':'');
  $('pd-gs').scrollLeft=Math.max(0,tl*DW-60)}
 function lista(){var v=pedVis(),h='',cl='';
  v.forEach(function(p){var gk=PS==='urg'?(p.urg||'Média'):PS==='data'?'':p.cli;if(gk!==cl){cl=gk;if(gk)h+='<h2>'+esc(gk)+'</h2>'}
   var f=pfim(p),dp=p.dep?PD.filter(function(x){return x.id===p.dep})[0]:null,df=dp?pfim(dp):null,w=dp&&df&&p.ini&&pdt(p.ini)<=df;
-  h+='<div class="cl2"><b>'+esc(p.desc)+'</b>'+(HU?'':'<span class="bdg" style="background:'+UC[p.urg||'Média']+';color:#fff">'+(p.urg||'Média')+'</span>')+'<span class="bdg" style="background:'+EC[p.estado]+';color:#fff">'+esc(p.estado)+'</span>'+
+  h+='<div class="cl2"><b>'+esc(p.desc)+'</b>'+(HU?'':'<span class="bdg" style="background:'+UC[p.urg||'Média']+';color:#fff">'+(p.urg||'Média')+'</span>')+'<span class="bdg" style="background:'+esCor(p.estado)+';color:#fff">'+esc(p.estado)+'</span>'+
    '<div style="color:var(--mut)">'+(PS==='cli'||!p.cli?'':esc(p.cli)+' · ')+(p.obra?esc(p.obra)+' · ':'')+(p.ini?'início '+pfd(pdt(p.ini))+' · '+p.dur+' d'+(f?' → '+pfd(f):''):'sem datas')+(p.prazo?' · prazo '+pfd(pdt(p.prazo)):'')+'</div>'+
    (p.cond?'<div>'+p.cond.split('; ').map(function(c){return'<span class="bdg">'+esc(c)+'</span>'}).join('')+'</div>':'')+
    (dp?'<div class="'+(w?'warn':'')+'">'+(w?'⚠ começa antes de acabar: ':'Depois de: ')+esc(dp.desc)+(df?' (até '+pfd(df)+')':'')+'</div>':'')+'</div>'});
  $('pd-l').innerHTML=h||'<div class="cl2">Sem pedidos neste filtro.</div>'}
 function desenhar(){lista();ganttRender()}
 async function load(){var b=$('syn');b.disabled=true;
- try{var r=await fetch('partilha.json?t='+Date.now(),{cache:'no-store'}),j=await r.json(),op=j.op;PD=j.ped;D.hoje=j.hoje;HU=!op.urg;
+ try{var r=await fetch('partilha.json?t='+Date.now(),{cache:'no-store'}),j=await r.json(),op=j.op;PD=j.ped;D.hoje=j.hoje;D.estados=j.estados;HU=!op.urg;
   $('pd-seg').classList.toggle('hidden',!(op.lista&&op.gantt));
   $('pd-lista').classList.toggle('hidden',!op.lista);$('pd-ord').classList.toggle('hidden',!op.lista);$('pd-gantt').classList.toggle('hidden',op.lista);
   [].forEach.call(document.querySelectorAll('[data-ps]'),function(x){x.classList.toggle('hidden',(x.dataset.ps==='cli'&&!op.cli)||(x.dataset.ps==='urg'&&!op.urg))});
